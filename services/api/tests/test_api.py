@@ -54,7 +54,8 @@ def test_health_methodology_and_security_headers_are_production_oriented() -> No
     )
     assert methodology["indicator_count"] == 16
     assert methodology["factor_record_count"] == 302
-    assert methodology["privacy"]["assessment_persistence"] is False
+    assert "Optional authenticated results-only storage" in methodology["privacy"]["assessment_persistence"]
+    assert methodology["privacy"]["raw_product_inputs_persisted"] is False
     assert methodology["privacy"]["request_body_logging"] is False
 
     assert "complete product footprint" in methodology["scope_note"]
@@ -69,6 +70,11 @@ def test_openapi_exposes_only_the_process_estimator_api() -> None:
         "/api/v1/methodology",
         "/api/v1/factors",
         "/api/v1/process-estimates",
+        "/api/v1/estimates",
+        "/api/v1/estimates/{estimate_id}",
+        "/api/v1/teams",
+        "/api/v1/teams/{team_id}/invitations",
+        "/api/v1/team-invitations/accept",
     }
     assert set(paths["/api/v1/process-estimates"]) == {"post"}
     assert not any("product" in path or "assessment" in path for path in paths)

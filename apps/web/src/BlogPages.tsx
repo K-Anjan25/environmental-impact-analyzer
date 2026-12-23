@@ -28,6 +28,15 @@ function usePublishedPosts(type?: PostType): Post[] {
   return posts;
 }
 
+const DEFAULT_POST_ICON = '/brand/mark.svg';
+
+function formatPostDate(value: string): string {
+  const date = new Date(value);
+  return Number.isFinite(date.getTime())
+    ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date)
+    : 'Date not recorded';
+}
+
 function hostOf(url: string): string {
   try {
     return new URL(url).hostname.replace(/^www\./, '');
@@ -41,11 +50,9 @@ function PostCard({ post }: { post: Post }) {
   const external = Boolean(post.externalUrl);
   return (
     <article className="post-card">
-      {post.image ? (
-        <div className="post-card-media">
-          <img src={post.image} alt="" loading="lazy" />
-        </div>
-      ) : null}
+      <div className="post-card-art" aria-hidden="true">
+        <img src={DEFAULT_POST_ICON} alt="" loading="lazy" />
+      </div>
       <div className="post-card-body">
         <p className="post-card-kicker">
           {POST_TYPE_LABEL[post.type]}
@@ -61,8 +68,11 @@ function PostCard({ post }: { post: Post }) {
             {external ? <span className="sr-only"> (opens in a new tab)</span> : null}
           </a>
         </h2>
+        <p className="post-card-meta">
+          <span>By {post.author || 'Author not recorded'}</span>
+          <time dateTime={post.publishedAt ?? post.updatedAt}>{formatPostDate(post.publishedAt ?? post.updatedAt)}</time>
+        </p>
         <p className="post-card-summary">{post.summary}</p>
-        {external ? <p className="post-card-source">Source: {hostOf(post.externalUrl as string)}</p> : null}
       </div>
     </article>
   );
@@ -156,8 +166,7 @@ export function BlogIndexPage() {
     <SiteLayout current="blogs">
       <div className="blog-page">
         <header className="page-heading">
-          <p className="landing-eyebrow">BLOGS</p>
-          <h1 className="page-title">Guides, explainers, and news.</h1>
+          <h1 className="page-title">Guides, explainers, and news</h1>
           <p className="page-lede">Read how the calculator works, how to read its indicators, and what its results do and do not cover.</p>
         </header>
         <BlogTabs current="all" />
@@ -177,7 +186,6 @@ export function BlogTypePage({ type }: { type: PostType }) {
     <SiteLayout current="blogs">
       <div className="blog-page">
         <header className="page-heading">
-          <p className="landing-eyebrow">{POST_TYPE_PLURAL[type].toUpperCase()}</p>
           <h1 className="page-title">{POST_TYPE_PLURAL[type]}</h1>
         </header>
         <BlogTabs current={type} />
@@ -217,9 +225,14 @@ export function BlogPostPage({ type, slug }: { type: PostType; slug: string }) {
     <SiteLayout current="blogs">
       <article className="blog-page post-page">
         <a className="post-back" href={routeHref({ name: 'blog-type', type })}>← All {POST_TYPE_PLURAL[type].toLowerCase()}</a>
-        <p className="landing-eyebrow">{POST_TYPE_LABEL[type].toUpperCase()}</p>
+        <p className="post-category">{POST_TYPE_LABEL[type]}</p>
         <h1 className="page-title">{post.title}</h1>
         <p className="page-lede">{post.summary}</p>
+        <div className="post-byline">
+          <span>By {post.author || 'Author not recorded'}</span>
+          <time dateTime={post.publishedAt ?? post.updatedAt}>{formatPostDate(post.publishedAt ?? post.updatedAt)}</time>
+          <span>Credits: {post.credits || 'Not recorded'}</span>
+        </div>
         {post.image ? (
           <figure className="post-figure">
             <img src={post.image} alt={post.imageAlt ?? ''} />
@@ -228,6 +241,18 @@ export function BlogPostPage({ type, slug }: { type: PostType; slug: string }) {
         <div className="post-body">
           {post.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
         </div>
+        <section className="post-references" aria-labelledby="post-references-heading">
+          <h2 id="post-references-heading">References</h2>
+          <ul>
+            {(post.references ?? []).map((reference) => (
+              <li key={`${reference.url}-${reference.title}`}>
+                <a href={reference.url} target="_blank" rel="noopener noreferrer">
+                  {reference.title}<span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
         {post.externalUrl ? (
           <p className="post-external">
             <a className="landing-cta" href={post.externalUrl} target="_blank" rel="noopener noreferrer">

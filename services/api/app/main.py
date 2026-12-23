@@ -22,6 +22,7 @@ from .factor_catalog import (
     query_factors,
 )
 from .factor_schemas import FactorCatalogResponse, ProcessEstimateRequest, ProcessEstimateResponse
+from .saved_estimates import router as saved_estimates_router
 
 app = FastAPI(
     title="Environmental Impact Analyzer API",
@@ -34,6 +35,7 @@ app = FastAPI(
     docs_url="/api/docs",
     redoc_url=None,
 )
+app.include_router(saved_estimates_router)
 
 # Compress JSON responses; the 500-factor list is about 700 KB uncompressed.
 app.add_middleware(GZipMiddleware, minimum_size=1000)
@@ -77,9 +79,10 @@ def methodology() -> dict[str, object]:
         "source_url": SOURCE_URL,
         "factor_catalog": "/api/v1/factors",
         "privacy": {
-            "assessment_persistence": False,
+            "assessment_persistence": "Optional authenticated results-only storage; requires Google and database configuration.",
+            "raw_product_inputs_persisted": False,
             "request_body_logging": False,
-            "account_or_history": False,
+            "account_or_history": "Available only when the optional saved-estimates service is configured.",
         },
         "scope_note": (
             "The browser can sum selected process rows by indicator and calculate an EF 3.1 "

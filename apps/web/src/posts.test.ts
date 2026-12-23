@@ -8,6 +8,7 @@ import {
   findPost,
   loadPosts,
   publishedPosts,
+  postToInput,
   slugify,
   updatePost,
   validatePostInput,
@@ -20,6 +21,9 @@ const input = (overrides: Partial<PostInput> = {}): PostInput => ({
   type: 'news',
   title: 'Factory update on dyeing',
   summary: 'A short summary.',
+  author: 'Example author',
+  credits: 'Editing: Example team',
+  references: 'Source report | https://example.org/report',
   body: 'First paragraph.\n\nSecond paragraph.',
   status: 'published',
   ...overrides,
@@ -28,16 +32,21 @@ const input = (overrides: Partial<PostInput> = {}): PostInput => ({
 describe('post store', () => {
   beforeEach(() => window.localStorage.clear());
 
-  it('seeds the three existing guides, one per type', () => {
+  it('seeds the three existing guides, one per type, with publication metadata', () => {
     const posts = loadPosts();
     expect(posts.map((post) => post.type).sort()).toEqual(['explainer', 'guide', 'news']);
     expect(findPost('guide', 'factors')?.title).toContain('process factor');
+    expect(publishedPosts().every((post) => post.author && post.credits && post.publishedAt && post.references?.length)).toBe(true);
   });
 
   it('creates, updates, and deletes a post', () => {
     const created = createPost(input());
     expect(created.slug).toBe('factory-update-on-dyeing');
     expect(created.body).toEqual(['First paragraph.', 'Second paragraph.']);
+    expect(created.author).toBe('Example author');
+    expect(created.references).toEqual([{ title: 'Source report', url: 'https://example.org/report' }]);
+    expect(created.publishedAt).toBeTruthy();
+    expect(postToInput(created).references).toBe('Source report | https://example.org/report');
     expect(findPost('news', created.slug)?.id).toBe(created.id);
 
     const updated = updatePost(created.id, input({ title: 'Factory update on dyeing, revised', externalUrl: 'https://example.org/news' }));
@@ -74,6 +83,14 @@ describe('post validation', () => {
     expect(errors.title).toBeTruthy();
     expect(errors.summary).toBeTruthy();
     expect(errors.body).toBeTruthy();
+  });
+
+  it('requires an author, credit, and at least one well-formed reference', () => {
+    expect(validatePostInput(input({ author: '', credits: '', references: '' }))).toMatchObject({
+      author: expect.any(String), credits: expect.any(String), references: expect.any(String),
+    });
+    expect(validatePostInput(input({ references: 'Broken reference without URL separator' })).references).toBeTruthy();
+    expect(validatePostInput(input({ references: 'Source | javascript:alert(1)' })).references).toBeTruthy();
   });
 
   it('accepts only http and https external links', () => {

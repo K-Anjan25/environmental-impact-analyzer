@@ -968,3 +968,67 @@ summary {
   .calc-material-row { grid-template-columns: 1fr; padding-right: 16px; padding-top: 40px; }
   .calc-remove { top: 4px; right: 4px; }
 }
+
+/* Results: refresh indicator tables with clearer hierarchy and readable data rows. */
+.calculator-page .indicator-table-wrap {
+  max-height: 430px;
+  overflow: auto;
+  border: 1px solid #d5e2d8 !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+  box-shadow: 0 5px 18px rgba(25, 57, 39, .06) !important;
+}
+.calculator-page .indicator-table-wrap .MuiTable-root { border-collapse: separate; border-spacing: 0; }
+.calculator-page .indicator-table-wrap .MuiTableCell-root {
+  padding: 12px 14px;
+  border-color: #edf1ed !important;
+  font-size: .86rem;
+  line-height: 1.45;
+}
+.calculator-page .indicator-table-wrap .MuiTableCell-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-top: 13px;
+  padding-bottom: 13px;
+  background: #f2f7f2 !important;
+  color: #52665a !important;
+  font-size: .74rem;
+  font-weight: 700;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+.calculator-page .indicator-table-wrap .MuiTableBody-root .MuiTableRow-root:nth-of-type(even) { background: #f9fbf9; }
+.calculator-page .indicator-table-wrap .MuiTableBody-root .MuiTableRow-root:hover { background: #f0f7f1; }
+.calculator-page .indicator-code {
+  display: inline-flex;
+  align-items: center;
+  min-height: 25px;
+  margin-right: 8px;
+  padding: 2px 8px;
+  border: 1px solid #cce1d1;
+  border-radius: 999px;
+  background: #edf6ef;
+  color: #17643f;
+  font-size: .72rem;
+  font-weight: 750;
+  letter-spacing: .025em;
+}
+.calculator-page .indicator-name { display: inline; color: #34483b; font-size: .86rem !important; }
+.calculator-page .numeric-value { color: #17231d; font-size: .9rem !important; font-weight: 650; font-variant-numeric: tabular-nums; }
+.calculator-page .result-value { color: #145c3c; }
+.calculator-page .unit-note { display: block; margin-top: 2px; color: #66766b !important; font-size: .75rem !important; font-weight: 400; }
+.calculator-page .summary-table-wrap { max-height: 390px; }
+.calculator-page .summary-table-wrap .MuiTable-root { min-width: 680px; }
+.calculator-page .indicator-disclosure { margin-top: 16px; border-top: 1px solid #e7eee8; }
+.calculator-page .indicator-disclosure summary { padding: 13px 14px; border-radius: 9px; background: #f5f8f4; color: #145c3c; font-size: .9rem; font-weight: 650; cursor: pointer; }
+.calculator-page .indicator-disclosure[open] summary { margin-bottom: 10px; background: #edf5ee; }
+.calculator-page .selected-process-summary { padding: 18px; border-radius: 14px !important; background: linear-gradient(145deg, #fbfdfb, #f5f9f5) !important; }
+.calculator-page .selected-process-summary-heading { gap: 20px; }
+.calculator-page .ef-score-card { min-width: 150px; padding: 14px 18px; border-radius: 12px !important; background: #eaf4ec !important; }
+@media (max-width: 600px) {
+  .calculator-page .indicator-table-wrap .MuiTableCell-root { padding: 10px 9px; font-size: .8rem; }
+  .calculator-page .indicator-table-wrap .MuiTableCell-head { font-size: .68rem; }
+  .calculator-page .indicator-code { margin-right: 5px; }
+  .calculator-page .selected-process-summary { padding: 14px; }
+}

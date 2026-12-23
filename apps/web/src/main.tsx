@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import { CssBaseline, ThemeProvider } from '@mui/material';
 import App from './App';
+import { GoogleIdentityProvider } from './auth';
+import DashboardPage from './DashboardPage';
 import AdminBlogsPage from './AdminBlogsPage';
 import LandingPage from './LandingPage';
 import { ContactPage, MethodPage, PricingPage } from './marketing/MarketingPages';
@@ -13,6 +15,7 @@ import theme from './theme';
 import './styles.css';
 import './marketing/marketing.css';
 import './neo-theme.css';
+import './dashboard.css';
 
 function currentHash(): string {
   return window.location.hash;
@@ -30,6 +33,8 @@ function RouteView({ route }: { route: Route }) {
       return <ContactPage />;
     case 'calculator':
       return <App />;
+    case 'dashboard':
+      return <DashboardPage />;
     case 'blog-index':
       return <BlogIndexPage />;
     case 'blog-type':
@@ -57,6 +62,7 @@ function RouteView({ route }: { route: Route }) {
 
 function Root() {
   const [hash, setHash] = useState(currentHash);
+  const previousHash = useRef(hash);
 
   useEffect(() => {
     const onChange = () => {
@@ -67,8 +73,13 @@ function Root() {
         window.location.replace(routeHref(route));
         return;
       }
+      const previousRoute = parseRoute(previousHash.current);
+      const staysWithinBlogListings =
+        (previousRoute.name === 'blog-index' || previousRoute.name === 'blog-type') &&
+        (route.name === 'blog-index' || route.name === 'blog-type');
+      previousHash.current = next;
       setHash(next);
-      window.scrollTo({ top: 0 });
+      if (!staysWithinBlogListings) window.scrollTo({ top: 0 });
     };
     window.addEventListener('hashchange', onChange);
     return () => window.removeEventListener('hashchange', onChange);
@@ -81,7 +92,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <Root />
+      <GoogleIdentityProvider>
+        <Root />
+      </GoogleIdentityProvider>
     </ThemeProvider>
   </React.StrictMode>,
 );

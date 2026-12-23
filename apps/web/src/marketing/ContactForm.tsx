@@ -75,7 +75,7 @@ export default function ContactForm() {
   return (
     <form className="contact-form" onSubmit={onSubmit} noValidate aria-labelledby="contact-form-title">
       <Typography id="contact-form-title" component="h2" className="section-title">
-        Send us a message
+        Prepare a message
       </Typography>
 
       {errorList.length > 0 && (
@@ -99,6 +99,7 @@ export default function ContactForm() {
         <TextField
           id="contact-name"
           label="Name"
+          size="small"
           value={values.name}
           onChange={update('name')}
           autoComplete="name"
@@ -110,6 +111,7 @@ export default function ContactForm() {
         <TextField
           id="contact-email"
           label="Email"
+          size="small"
           type="email"
           value={values.email}
           onChange={update('email')}
@@ -121,6 +123,7 @@ export default function ContactForm() {
         <TextField
           id="contact-topic"
           label="Topic"
+          size="small"
           select
           value={values.topic}
           onChange={update('topic')}
@@ -140,10 +143,11 @@ export default function ContactForm() {
         <TextField
           id="contact-message"
           label="Message"
+          size="small"
           value={values.message}
           onChange={update('message')}
           multiline
-          minRows={5}
+          minRows={4}
           required
           error={Boolean(errors.message)}
           helperText={errors.message ?? `${values.message.trim().length} / 1,000 characters`}
@@ -159,11 +163,11 @@ export default function ContactForm() {
       </div>
 
       <p className="form-note">
-        Do not include personal data you do not want published if you copy this message into a public GitHub issue. This form does not send messages to our servers.
+        Remove private information before copying this into a public GitHub issue.
       </p>
 
       <Button type="submit" variant="contained" className="landing-button">
-        Check and prepare message
+        Prepare message
       </Button>
 
       {ready && (

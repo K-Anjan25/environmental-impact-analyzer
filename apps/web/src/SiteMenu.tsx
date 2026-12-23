@@ -12,6 +12,7 @@ import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 export const MENU_ITEMS: { href: string; label: string }[] = [
   { href: '#/', label: 'Home' },
   { href: '#/calculator', label: 'Calculator' },
+  { href: '#/dashboard', label: 'Dashboard preview' },
   { href: '#/pricing', label: 'Plans' },
   { href: '#/blogs', label: 'Blogs' },
   { href: '#/contact', label: 'Contact' },

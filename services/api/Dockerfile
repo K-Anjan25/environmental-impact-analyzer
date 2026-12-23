@@ -19,6 +19,8 @@ RUN pip install --no-cache-dir --upgrade "pip>=26.2" "setuptools>=83.0.0" \
     && pip install --no-cache-dir -r requirements.txt
 COPY services/api/app ./app
 COPY services/api/data ./data
+COPY services/api/migrations ./migrations
+COPY services/api/alembic.ini ./alembic.ini
 COPY --from=web-builder /workspace/apps/web/dist ./web/dist
 
 RUN groupadd --system --gid 10001 appuser \

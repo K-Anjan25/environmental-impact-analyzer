@@ -154,7 +154,7 @@ export function UseCaseCarousel() {
 
 /** One open panel at a time. MUI Accordion provides the button, aria-expanded, and region wiring. */
 export function FaqAccordion({ items = FAQS }: { items?: Faq[] }) {
-  const [open, setOpen] = useState<number | false>(0);
+  const [open, setOpen] = useState<number | false>(false);
   return (
     <div className="faq-list">
       {items.map((item, i) => (
@@ -220,11 +220,7 @@ export function StickyCta() {
   );
 }
 
-/** Wraps children in a section that reveals on scroll. The class is applied by useRevealOnScroll. */
-export function Reveal({ children, className = '', delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
-  return (
-    <div className={`mkt-reveal ${className}`.trim()} style={delay ? { transitionDelay: `${delay}ms` } : undefined}>
-      {children}
-    </div>
-  );
+/** Semantic grouping wrapper; content is visible immediately without scroll-triggered reveal effects. */
+export function Reveal({ children, className = '' }: { children: ReactNode; className?: string; delay?: number }) {
+  return <div className={className || undefined}>{children}</div>;
 }

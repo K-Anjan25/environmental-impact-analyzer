@@ -5,6 +5,11 @@ import {
   Button,
   Checkbox,
   CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   FormControlLabel,
   IconButton,
   MenuItem,
@@ -21,8 +26,9 @@ import {
   Typography,
 } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
-import ScienceOutlinedIcon from '@mui/icons-material/ScienceOutlined';
+import ScienceRoundedIcon from '@mui/icons-material/ScienceRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import {
@@ -52,6 +58,8 @@ import {
   type ProductCategory,
 } from './product-boundary';
 import SiteLayout from './SiteLayout';
+import { GoogleAccountControl, useGoogleIdentity } from './auth';
+import { createSavedEstimate } from './saved-estimates';
 
 
 type ProductInput = {
@@ -205,7 +213,6 @@ function ProcessImpactCard({
   return (
     <article className="process-impact-card" aria-labelledby={headingId}>
       <div className="process-impact-top">
-        <span className="process-impact-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
         <div className="process-impact-name">
           <Typography id={headingId} component="h4" className="process-impact-title">{row.activity}</Typography>
           <span className="process-impact-meta">
@@ -402,11 +409,18 @@ function App() {
   const [finishedMass, setFinishedMass] = useState('');
   const [scopeConfirmed, setScopeConfirmed] = useState(false);
   const [materials, setMaterials] = useState<Material[]>([{ id: 'material-1', name: '', kg: '', factor: null }]);
+  const [materialToDelete, setMaterialToDelete] = useState<Material | null>(null);
+  const [guidedMode, setGuidedMode] = useState(false);
   const materialSequence = useRef(1);
   const [submitted, setSubmitted] = useState(false);
   const [result, setResult] = useState<ProcessEstimateResponse | null>(null);
   const [calculating, setCalculating] = useState(false);
   const [error, setError] = useState('');
+  const { idToken, configured: googleConfigured } = useGoogleIdentity();
+  const [saveState, setSaveState] = useState<'idle' | 'sign-in' | 'saving' | 'saved' | 'failed'>('idle');
+  const [saveError, setSaveError] = useState('');
+  const [saveRetry, setSaveRetry] = useState(0);
+  const saveKeyRef = useRef<{ result: ProcessEstimateResponse; key: string } | null>(null);
 
   useEffect(() => {
     let current = true;
@@ -421,6 +435,47 @@ function App() {
       current = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!result) {
+      setSaveState('idle');
+      setSaveError('');
+      saveKeyRef.current = null;
+      return;
+    }
+    if (!googleConfigured) {
+      setSaveState('failed');
+      setSaveError('Google sign-in is not configured for this deployment.');
+      return;
+    }
+    if (!idToken) {
+      setSaveState('sign-in');
+      setSaveError('');
+      return;
+    }
+
+    let active = true;
+    const existingKey = saveKeyRef.current;
+    const idempotencyKey = existingKey?.result === result
+      ? existingKey.key
+      : globalThis.crypto.randomUUID();
+    saveKeyRef.current = { result, key: idempotencyKey };
+    const createdAt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date());
+    setSaveState('saving');
+    setSaveError('');
+    createSavedEstimate(
+      { title: `Estimate · ${createdAt}`, visibility: 'private', result },
+      idToken,
+      idempotencyKey,
+    ).then(() => {
+      if (active) setSaveState('saved');
+    }).catch((requestError: unknown) => {
+      if (!active) return;
+      setSaveState('failed');
+      setSaveError(requestError instanceof Error ? requestError.message : 'The result could not be saved.');
+    });
+    return () => { active = false; };
+  }, [result, idToken, googleConfigured, saveRetry]);
 
   const processOptions = useMemo(
     () => (catalog ? catalog.factors.filter((factor) => factor.reference_unit.startsWith('1 kg')) : []),
@@ -495,7 +550,7 @@ function App() {
     return {
       productName: productName.trim() ? undefined : 'Enter the product name.',
       finished: finishedValid ? undefined : 'Enter the finished weight in kg.',
-      scope: scopeConfirmed ? undefined : 'Tick this box to confirm.',
+      scope: scopeConfirmed ? undefined : 'Confirm that all product materials are listed above.',
       noMaterials: materials.length === 0 ? 'Add at least one material.' : undefined,
       mass: rowsComplete && finishedValid && status !== 'balanced' && status !== 'scope-not-confirmed'
         ? describeBomMassStatus(bomMassAssessment)
@@ -524,8 +579,14 @@ function App() {
     setResult(null);
   };
   const removeMaterial = (id: string) => {
-    setMaterials((current) => current.filter((item) => item.id !== id));
+    const material = materials.find((item) => item.id === id);
+    if (material) setMaterialToDelete(material);
+  };
+  const confirmRemoveMaterial = () => {
+    if (!materialToDelete) return;
+    setMaterials((current) => current.filter((item) => item.id !== materialToDelete.id));
     setResult(null);
+    setMaterialToDelete(null);
   };
   const changeGeneral = (apply: () => void) => {
     apply();
@@ -658,9 +719,20 @@ function App() {
         <div className="calc-layout">
           <Paper component="section" elevation={0} className="form-card calc-card" aria-labelledby="calculator-heading">
             <Typography id="calculator-heading" component="h2" className="card-title">Inputs</Typography>
-            <form className="calc-form" onSubmit={calculate} noValidate>
+            <form id="calculator-form" className="calc-form" onSubmit={calculate} noValidate>
               <p className="calc-required-note">Fields marked * are required.</p>
-              <div className="calc-product-grid">
+              <div className="calc-mode-control" role="group" aria-label="Calculator layout">
+                <button type="button" aria-pressed={!guidedMode} onClick={() => setGuidedMode(false)}>All fields</button>
+                <button type="button" aria-pressed={guidedMode} onClick={() => setGuidedMode(true)}>Guided view</button>
+              </div>
+              {guidedMode && (
+                <nav className="calc-guide-nav" aria-label="Guided calculator sections">
+                  <a href="#calculator-product">Product details</a>
+                  <a href="#calculator-materials">Materials and processes</a>
+                  <a href="#calculator-confirmation">Review and calculate</a>
+                </nav>
+              )}
+              <div className="calc-product-grid" id="calculator-product">
                 <TextField
                   required
                   label="Product name"
@@ -715,12 +787,18 @@ function App() {
                 </div>
               )}
 
-              <Typography component="h2" className="card-title calc-section-title">Materials</Typography>
+              <Typography id="calculator-materials" component="h3" className="card-title calc-section-title">Materials</Typography>
               <div className="calc-material-list">
                 {materials.map((item, index) => {
                   const rowError = errors.rows[index] ?? {};
                   return (
                     <div className="calc-material-row" key={item.id}>
+                      <div className="calc-material-row-heading">
+                        <Typography component="h4" className="calc-material-row-title">Material {index + 1}</Typography>
+                        <IconButton aria-label={`Remove material ${index + 1}`} onClick={() => removeMaterial(item.id)} className="calc-remove">
+                          <DeleteOutlineRoundedIcon />
+                        </IconButton>
+                      </div>
                       <TextField
                         required
                         label="Material name"
@@ -761,9 +839,6 @@ function App() {
                         )}
                         fullWidth
                       />
-                      <IconButton aria-label={`Remove material ${index + 1}`} onClick={() => removeMaterial(item.id)} className="calc-remove">
-                        <DeleteOutlineRoundedIcon />
-                      </IconButton>
                     </div>
                   );
                 })}
@@ -781,13 +856,15 @@ function App() {
               </div>
               {errors.noMaterials && <Alert severity="error">{errors.noMaterials}</Alert>}
 
-              <FormControlLabel
-                required
-                className="calc-scope"
-                control={<Checkbox required checked={scopeConfirmed} onChange={(event) => changeGeneral(() => setScopeConfirmed(event.target.checked))} />}
-                label="These materials make up the whole product"
-              />
-              {errors.scope && <Alert severity="error">{errors.scope}</Alert>}
+              <div id="calculator-confirmation" className="calc-confirmation">
+                <FormControlLabel
+                  required
+                  className="calc-scope"
+                  control={<Checkbox required checked={scopeConfirmed} onChange={(event) => changeGeneral(() => setScopeConfirmed(event.target.checked))} />}
+                  label="I confirm all product materials are listed above"
+                />
+                {errors.scope && <Alert severity="error">{errors.scope}</Alert>}
+              </div>
               {errors.mass && <Alert severity="error">{errors.mass}</Alert>}
               {error && <Alert severity="error">{error}</Alert>}
               {catalogError && <Alert severity="error">{catalogError}</Alert>}
@@ -802,10 +879,29 @@ function App() {
           <Paper component="section" elevation={0} className="result-card result-panel" aria-labelledby="results-heading">
             <Typography id="results-heading" component="h2" className="card-title">Results</Typography>
 
+            {result && saveState === 'sign-in' && (
+              <Alert severity="info" className="calc-save-status">
+                Sign in with Google to automatically save these results. Your product and material inputs are not included.
+                {googleConfigured && <GoogleAccountControl compact />}
+              </Alert>
+            )}
+            {result && saveState === 'saving' && <p className="calc-save-status" role="status">Saving results to your account…</p>}
+            {result && saveState === 'saved' && <p className="calc-save-status" role="status">Results and source details saved to your account.</p>}
+            {result && saveState === 'failed' && (
+              <Alert severity="warning" className="calc-save-status">
+                Calculation complete, but it was not saved: {saveError}
+                {idToken && <Button type="button" size="small" onClick={() => setSaveRetry((value) => value + 1)}>Retry save</Button>}
+              </Alert>
+            )}
+
             {!result && !calculating && (
               <div className="calc-empty">
-                <div className="round-lab-icon empty-illustration" aria-hidden="true"><ScienceOutlinedIcon /></div>
-                <p>Results appear here after you calculate.</p>
+                <div className="round-lab-icon empty-illustration" aria-hidden="true"><ScienceRoundedIcon /></div>
+                <Typography component="h3" className="calc-empty-title">Calculate to see your results</Typography>
+                <p>Choose materials and process factors to see the selected-row results.</p>
+                <Button type="submit" form="calculator-form" variant="contained" disabled={!catalog || calculating}>
+                  Calculate
+                </Button>
               </div>
             )}
 
@@ -864,6 +960,42 @@ function App() {
             )}
           </Paper>
         </div>
+        <Dialog
+          className="material-delete-dialog"
+          open={materialToDelete !== null}
+          onClose={() => setMaterialToDelete(null)}
+          aria-labelledby="material-delete-title"
+          aria-describedby="material-delete-description"
+          maxWidth="xs"
+          fullWidth
+        >
+          <DialogTitle id="material-delete-title" className="material-delete-title">
+            <span className="material-delete-icon" aria-hidden="true"><DeleteOutlineRoundedIcon /></span>
+            Remove material?
+            <IconButton
+              aria-label="Close remove material dialog"
+              className="material-delete-close"
+              onClick={() => setMaterialToDelete(null)}
+              size="small"
+            >
+              <CloseRoundedIcon />
+            </IconButton>
+          </DialogTitle>
+          <DialogContent>
+            <DialogContentText id="material-delete-description">
+              {materialToDelete?.name.trim()
+                ? `Remove “${materialToDelete.name.trim()}” from this estimate?`
+                : 'Remove this material from the estimate?'}{' '}
+              This will also clear its selected process and the estimate’s calculated results.
+            </DialogContentText>
+          </DialogContent>
+          <DialogActions className="material-delete-actions">
+            <Button onClick={() => setMaterialToDelete(null)} variant="outlined">Keep material</Button>
+            <Button onClick={confirmRemoveMaterial} variant="contained" className="material-delete-confirm" autoFocus>
+              Remove material
+            </Button>
+          </DialogActions>
+        </Dialog>
       </div>
     </SiteLayout>
   );

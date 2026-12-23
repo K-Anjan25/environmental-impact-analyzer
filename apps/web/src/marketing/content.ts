@@ -36,38 +36,30 @@ export const JRC_NORMALISATION_URL = 'https://eplca.jrc.ec.europa.eu/permalink/E
 export const JRC_WEIGHTING_URL = 'https://eplca.jrc.ec.europa.eu/permalink/2018_JRC_Weighting_EF.pdf';
 
 export const HERO = {
-  eyebrow: 'Environmental Impact Analyzer',
-  title: 'Measure the impact behind every process',
+  title: 'Understand the impact behind apparel and footwear processes.',
   lede:
-    'EcoImpact Lab shows published apparel and footwear process factors with all 16 EF 3.1 indicators kept separate on each row. Each result carries its source unit, geography, and boundary. You choose the rows, and the subtotal covers only those rows.',
-  trust: ['Published source data', 'Scope stated on every result', 'Your inputs stay in your browser'],
+    'Explore published process factors, inspect their EF 3.1 indicators, and build an estimate from only the rows you choose.',
 };
 
 /** Feature rows alternate left and right on the home page. Image alt text describes what is shown. */
 export const FEATURES = [
   {
-    eyebrow: 'Every process, every indicator',
     title: 'Each process row keeps its 16 indicators',
     body:
       'Each published process row shows all 16 EF 3.1 indicator values in the source unit. Nothing is collapsed into a single number before you read the detail.',
     bullets: ['Indicator code, name, and unit', 'Reference unit as published', 'Geography label from the source'],
-    visual: 'indicators' as const,
   },
   {
-    eyebrow: 'Selected rows only',
     title: 'Total only the rows you choose',
     body:
       'Pick the rows that belong together. The subtotal adds them per indicator where units agree, and the EF 3.1 score is calculated for that selection only.',
-    bullets: ['Per-indicator subtotal of selected rows', 'Normalised and weighted EF 3.1 score', 'Missing values stay missing, never zero'],
-    visual: 'selection' as const,
+    bullets: ['Per-indicator subtotal of selected rows', 'Normalised and weighted EF 3.1 score', 'Missing values stay missing, never zero']
   },
   {
-    eyebrow: 'Private by design',
     title: 'Your product inputs stay in your browser',
     body:
       'Input names, quantities, and units are held in page memory. Mapped calculations run in the browser, and the calculation API never receives them.',
-    bullets: ['No account and no saved history', 'No analytics or advertising trackers', 'Calculation requests carry factor IDs and quantities only'],
-    visual: 'boundary' as const,
+    bullets: ['No account and no saved history', 'No analytics or advertising trackers', 'Calculation requests carry factor IDs and quantities only']
   },
 ];
 

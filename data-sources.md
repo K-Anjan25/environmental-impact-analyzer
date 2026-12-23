@@ -1,0 +1,7 @@
+# Data sources
+
+EcoImpact Lab uses the published process impact-score data from the [Carbonfact Open Source LCA Database for Footwear & Apparel](https://github.com/carbonfact/lca-database-footwear-apparel), pinned to release v1.1.0 (tag `v.1.1.0`, commit `fa063ecac17ab36691a0d5c7326fedaa2e9d4ab8`). The bundled catalog contains 302 published process rows across 11 documented families. No factors are inferred or added to reconcile the source's separate 304-dataset headline count.
+
+The source data are provided under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Attribution, licensing, and transformation details are available in the app's Method and source section and in exported CSV files. See the [bundled source record](https://github.com/K-Anjan25/Environmental-impact-analyzer/tree/main/services/api/data/carbonfact-v1.1.0) for the included file list and detailed attribution.
+
+Carbonfact's published scores may reflect modeled ecoinvent 3.12 background contributions. This application distributes neither those inventories nor a reproducible full-inventory LCA model; it scales source-published scores by user-entered process quantities. EF 3.1 single-score calculations use the [JRC normalisation workbook](https://eplca.jrc.ec.europa.eu/permalink/EF3_1/Normalisation_Weighting_Factors_EF_3.1.xlsx) and [JRC weighting report](https://eplca.jrc.ec.europa.eu/permalink/2018_JRC_Weighting_EF.pdf).
