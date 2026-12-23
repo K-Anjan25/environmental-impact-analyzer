@@ -8,6 +8,7 @@ describe('public page routes', () => {
     expect(parseRoute('#/pricing')).toEqual({ name: 'pricing' });
     expect(parseRoute('#/contact')).toEqual({ name: 'contact' });
     expect(parseRoute('#/calculator')).toEqual({ name: 'calculator' });
+    expect(parseRoute('#/dashboard')).toEqual({ name: 'dashboard' });
   });
 
   it('does not treat unknown or nested marketing paths as a page', () => {

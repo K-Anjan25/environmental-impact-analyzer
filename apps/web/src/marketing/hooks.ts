@@ -18,34 +18,6 @@ export function usePrefersReducedMotion(): boolean {
 }
 
 /**
- * Adds `is-visible` to each `.mkt-reveal` element inside the given root once it enters the viewport.
- * Without IntersectionObserver, every element is shown at once. The CSS also shows everything
- * immediately under reduced motion, so this hook does no work in that case.
- */
-export function useRevealOnScroll(rootSelector = '.marketing'): void {
-  useEffect(() => {
-    const elements = Array.from(document.querySelectorAll<HTMLElement>(`${rootSelector} .mkt-reveal:not(.is-visible)`));
-    if (elements.length === 0) return undefined;
-    if (!('IntersectionObserver' in window)) {
-      elements.forEach((element) => element.classList.add('is-visible'));
-      return undefined;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          entry.target.classList.add('is-visible');
-          observer.unobserve(entry.target);
-        }
-      },
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.12 },
-    );
-    elements.forEach((element) => observer.observe(element));
-    return () => observer.disconnect();
-  }, [rootSelector]);
-}
-
-/**
  * Scroll-driven parallax for a single element. It moves the element a small amount relative to
  * the page scroll, using requestAnimationFrame. It does nothing under reduced motion.
  */

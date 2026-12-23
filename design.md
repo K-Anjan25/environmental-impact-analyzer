@@ -50,9 +50,9 @@ Principles:
 
 ## 5. Visual direction
 
-The existing forest/sand palette and original layered landscape SVG are retained as non-data decoration. The illustration never uses values, colors, or shapes to imply impact magnitude.
+Use the forest-and-sand palette consistently across the landing page, calculator, method, pricing, and blog routes. Prefer clear type hierarchy, generous grouping space, and restrained separators over decorative badges, numbered section markers, heavy outlined cards, or hard offset shadows. Reserve green for primary actions and source-related emphasis; keep body text high-contrast and color-independent.
 
-The result tables prioritize precision and provenance. Green accents identify source data and actions; color is not used alone to imply data quality. Process rows use simple numbered identifiers, and source/indicator metadata remain readable on mobile.
+The original layered landscape SVG may be used as non-data decoration. It never uses values, colors, or shapes to imply impact magnitude. Result tables prioritize precision and provenance, and source/indicator metadata remain readable on mobile.
 
 ## 6. Accessibility and responsive behavior
 

@@ -70,11 +70,13 @@
 }
 /* The CTA band gets its own tinted fill and a jade accent edge, so it reads as the closing action */
 .marketing .cta-band { background: var(--jade-50); border-top: 4px solid var(--accent-primary); padding-top: clamp(3rem, 6vw, 6rem); padding-bottom: clamp(3rem, 6vw, 6rem); }
-.marketing .section-eyebrow { margin: 0 0 10px; font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-deep); }
+.marketing .section-eyebrow { margin: 0 0 10px; font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text-muted); }
 .marketing .section-title { margin: 0 0 14px; font-size: clamp(1.7rem, 3.2vw, 2.4rem); line-height: 1.12; letter-spacing: -0.035em; color: var(--ink); max-width: 22ch; }
 .marketing .section-title.small { font-size: 1.4rem; }
 .marketing .section-body { margin: 0 0 16px; font-size: 1.05rem; line-height: 1.6; color: var(--muted); max-width: 60ch; }
 .marketing .mkt-page-title { margin: 0 0 14px; font-size: clamp(2rem, 4.2vw, 3.2rem); line-height: 1.05; letter-spacing: -0.045em; color: var(--ink); }
+.marketing .pricing-page-title { font-size: clamp(2.25rem, 4.6vw, 3.4rem); font-weight: 650; letter-spacing: -0.025em; }
+.marketing .pricing-hero .section-body { max-width: 56ch; font-size: clamp(1.1rem, 1.5vw, 1.2rem); line-height: 1.55; }
 .marketing .page-hero { padding: clamp(2.5rem, 5vw, 4rem) 0 clamp(1.25rem, 2.5vw, 1.5rem); }
 
 /* Form fields: the Material UI wrapper carries the 2px jade ring, because the global stylesheet
@@ -99,17 +101,15 @@
 .landing-button-ghost:hover { background: rgba(47, 107, 63, 0.06); }
 .landing-button-primary { box-shadow: 0 1px 2px rgba(26, 32, 28, 0.12), 0 6px 14px rgba(10, 92, 54, 0.22); }
 .mkt-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.marketing .MuiButton-root { min-height: 44px; }
 .marketing .MuiButton-root.landing-button { text-transform: none; }
+.marketing .pricing-actions .landing-button { min-height: 48px; padding-inline: 22px; font-size: 15px; }
 
 /* Stats */
 
 /* Feature rows: illustration and copy alternate sides; each collapses to one column on small screens */
 
 /* Latest posts: a plain list, no images */
-
-/* Reveal on scroll */
-.marketing .mkt-reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.7s var(--ease, ease), transform 0.7s var(--ease, ease); }
-.marketing .mkt-reveal.is-visible { opacity: 1; transform: none; }
 
 /* Carousel */
 .carousel { position: relative; margin-top: 28px; }
@@ -155,9 +155,12 @@
 .faq-answer.MuiTypography-root { color: var(--muted); line-height: 1.65; }
 
 /* Contact */
-.contact-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 40px; align-items: start; }
-.contact-form { display: grid; gap: 14px; background: var(--paper); box-shadow: var(--shadow-card); border-radius: 18px; padding: 28px; }
-.mkt-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+.contact-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+.marketing .section.contact-layout,
+.marketing .section.pricing-unpublished { padding-top: 1rem; }
+.contact-main, .contact-aside, .contact-form { min-width: 0; }
+.contact-form { display: grid; width: 100%; max-width: 620px; gap: 11px; background: var(--paper); box-shadow: var(--shadow-card); border-radius: 8px; padding: 20px; }
+.mkt-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
 .form-wide { grid-column: 1 / -1; }
 .form-note { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
 .contact-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
@@ -176,7 +179,7 @@
 /* Footer: charcoal, so it closes the warm page without a second accent colour */
 .landing-footer { background: var(--text-main); color: #F4F7F6; margin-top: 0; padding: 56px 0 0; }
 .landing-footer-grid { max-width: 1180px; margin: 0 auto; padding: 0 24px; display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 32px; }
-.landing-footer h3 { margin: 0 0 12px; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: #fff; }
+.landing-footer h3 { margin: 0 0 12px; font-size: 14px; font-weight: 650; letter-spacing: 0; text-transform: none; color: #fff; }
 .landing-footer ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
 .landing-footer a { color: #F4F7F6; text-decoration: none; }
 .landing-footer a:hover { color: #fff; text-decoration: underline; }
@@ -190,13 +193,13 @@
 .sticky-cta {
   position: fixed; right: 20px; bottom: 20px; z-index: 30; display: inline-flex; align-items: center; gap: 8px;
   padding: 12px 18px; border-radius: 999px; background: var(--forest); color: #fff; font-weight: 800; text-decoration: none;
-  box-shadow: 0 14px 30px rgba(42, 38, 34, 0.2); transform: translateY(16px); opacity: 0; pointer-events: none; transition: opacity 0.3s, transform 0.3s;
+  box-shadow: 0 14px 30px rgba(42, 38, 34, 0.2); transform: translateY(16px); opacity: 0; pointer-events: none;
 }
 .sticky-cta.is-visible { opacity: 1; transform: none; pointer-events: auto; }
 .to-top {
   position: fixed; left: 20px; bottom: 20px; z-index: 30; width: 48px; height: 48px; border-radius: 50%; border: 0;
   background: var(--text-main); color: #fff; display: grid; place-items: center; cursor: pointer; box-shadow: 0 10px 24px rgba(42, 38, 34, 0.2);
-  opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  opacity: 0; pointer-events: none;
 }
 .to-top.is-visible { opacity: 1; pointer-events: auto; }
 
@@ -211,6 +214,8 @@
 }
 @media (max-width: 560px) {
   .marketing { padding: 0 18px; }
+  .contact-form { padding: 20px 16px; }
+  .mkt-form-grid { grid-template-columns: minmax(0, 1fr); }
   .step-list { grid-template-columns: 1fr; }
   .carousel-slide { padding: 26px; }
   .landing-footer-grid { grid-template-columns: 1fr; }
@@ -228,5 +233,4 @@
   .sv-bar span { animation: none; transform: scaleX(0.7); }
   .bot-arrow { stroke-dasharray: none; stroke-dashoffset: 0; }
   .bot-motion { display: none; }
-  .marketing .mkt-reveal { transition: none; }
 }

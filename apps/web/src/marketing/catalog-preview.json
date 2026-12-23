@@ -1,0 +1,116 @@
+{
+  "id": "MATERIAL_PROCESS_STEP:YARN_FORMATION/SPINNING/OPEN_END#SYNTHETIC_FIBERS/ACRYLIC?DTEX=200@WORLD",
+  "family_id": "spinning",
+  "family_label": "Yarn spinning",
+  "activity": "Spinning to yarn, Acrylic, Modacrylic, PAN (Polyacrylonitrile), 200 dtex, Open-End (Rotor)",
+  "source_descriptor": "MATERIAL_PROCESS_STEP:YARN_FORMATION/SPINNING/OPEN_END#SYNTHETIC_FIBERS/ACRYLIC?DTEX=200@WORLD",
+  "geography_code": "WORLD",
+  "geography_label": "World",
+  "reference_unit": "1 kg yarn",
+  "indicator_factors": [
+    {
+      "code": "ACD",
+      "name": "Acidification",
+      "unit": "mol H\u207a eq",
+      "source_factor_value": 0.009924944
+    },
+    {
+      "code": "ETF",
+      "name": "Ecotoxicity, freshwater",
+      "unit": "CTUe",
+      "source_factor_value": 5.019250614180978
+    },
+    {
+      "code": "FRU",
+      "name": "Fossil resource use",
+      "unit": "MJ",
+      "source_factor_value": 26.47288905426251
+    },
+    {
+      "code": "FWE",
+      "name": "Eutrophication, freshwater",
+      "unit": "kg P eq",
+      "source_factor_value": 0.000932015
+    },
+    {
+      "code": "GHG",
+      "name": "Climate change",
+      "unit": "kg CO\u2082 eq",
+      "source_factor_value": 1.996944478891441
+    },
+    {
+      "code": "HTC",
+      "name": "Human toxicity, cancer",
+      "unit": "CTUhtc",
+      "source_factor_value": 2.3393536943264377e-10
+    },
+    {
+      "code": "HTN",
+      "name": "Human toxicity, non-cancer",
+      "unit": "CTUhtn",
+      "source_factor_value": 1.1797272710138188e-08
+    },
+    {
+      "code": "IOR",
+      "name": "Ionising radiation",
+      "unit": "kBq U-235 eq",
+      "source_factor_value": 0.26041966785445947
+    },
+    {
+      "code": "LDU",
+      "name": "Land use",
+      "unit": "Pt",
+      "source_factor_value": 3.874810936288224
+    },
+    {
+      "code": "MRU",
+      "name": "Mineral resource use",
+      "unit": "kg Sb eq",
+      "source_factor_value": 2.135687440028306e-06
+    },
+    {
+      "code": "OZD",
+      "name": "Ozone depletion",
+      "unit": "kg CFC-11 eq",
+      "source_factor_value": 1.2842216167656166e-08
+    },
+    {
+      "code": "PCO",
+      "name": "Photochemical ozone formation",
+      "unit": "kg NMVOC eq",
+      "source_factor_value": 0.005989203
+    },
+    {
+      "code": "PMA",
+      "name": "Particulate matter",
+      "unit": "disease incidence",
+      "source_factor_value": 9.483684026235786e-08
+    },
+    {
+      "code": "SWE",
+      "name": "Eutrophication, marine",
+      "unit": "kg N eq",
+      "source_factor_value": 0.002035401
+    },
+    {
+      "code": "TRE",
+      "name": "Eutrophication, terrestrial",
+      "unit": "mol N eq",
+      "source_factor_value": 0.020426357783828508
+    },
+    {
+      "code": "WTU",
+      "name": "Water use",
+      "unit": "m\u00b3 world-eq",
+      "source_factor_value": 0.4865646128897276
+    }
+  ],
+  "data_quality": {
+    "precision": 2.02,
+    "technological_representativeness": 2.02,
+    "temporal_representativeness": 2.02,
+    "geographical_representativeness": 3.0
+  },
+  "input_required_kg_per_reference_unit": 1.1386,
+  "source_file": "datasets/spinning/impact-scores.csv"
+}

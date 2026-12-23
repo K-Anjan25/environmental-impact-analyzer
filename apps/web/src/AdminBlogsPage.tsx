@@ -110,9 +110,9 @@ export default function AdminBlogsPage() {
     <SiteLayout current="blogs">
       <div className="blog-page admin-page">
         <header className="page-heading">
-          <p className="landing-eyebrow">BLOG MANAGEMENT</p>
           <h1 className="page-title">Manage blogs</h1>
-          <p className="page-lede">Create, edit, and delete blogs: guides, explainers, and news. Published blogs appear on the blog pages. Drafts stay hidden.</p>
+          <p className="page-lede">Create, edit, and delete blogs: guides, explainers, and news. Published blogs appear on the blog pages; drafts stay hidden.</p>
+          <p className="admin-hint">This editor currently saves to this browser only. It is not authenticated and does not publish to a shared server.</p>
         </header>
 
         <div role="status" aria-live="polite" className="admin-status">{message}</div>
@@ -160,6 +160,47 @@ export default function AdminBlogsPage() {
                 aria-describedby={describedBy('summary')}
               />
               {errors.summary ? <p id="summary-error" className="admin-error">{errors.summary}</p> : null}
+            </div>
+
+            <div className="admin-field">
+              <label htmlFor="post-author">Author / publishing organization</label>
+              <input
+                id="post-author"
+                value={form.author}
+                onChange={(event) => set('author', event.target.value)}
+                aria-invalid={Boolean(errors.author)}
+                aria-describedby={describedBy('author')}
+                maxLength={120}
+              />
+              {errors.author ? <p id="author-error" className="admin-error">{errors.author}</p> : null}
+            </div>
+
+            <div className="admin-field">
+              <label htmlFor="post-credits">Credits</label>
+              <input
+                id="post-credits"
+                value={form.credits}
+                onChange={(event) => set('credits', event.target.value)}
+                aria-invalid={Boolean(errors.credits)}
+                aria-describedby={describedBy('credits') ?? 'credits-hint'}
+                maxLength={240}
+              />
+              <p id="credits-hint" className="admin-hint">Name contributors or image credits; enter “None” when not applicable.</p>
+              {errors.credits ? <p id="credits-error" className="admin-error">{errors.credits}</p> : null}
+            </div>
+
+            <div className="admin-field admin-field-wide">
+              <label htmlFor="post-references">References</label>
+              <textarea
+                id="post-references"
+                rows={4}
+                value={form.references}
+                onChange={(event) => set('references', event.target.value)}
+                aria-invalid={Boolean(errors.references)}
+                aria-describedby={describedBy('references') ?? 'references-hint'}
+              />
+              <p id="references-hint" className="admin-hint">One source per line: title | https://source.example. At least one reference is required.</p>
+              {errors.references ? <p id="references-error" className="admin-error">{errors.references}</p> : null}
             </div>
 
             <div className="admin-field admin-field-wide">
@@ -239,7 +280,10 @@ export default function AdminBlogsPage() {
                   <strong>{post.title}</strong>
                   <span className="admin-meta">
                     {POST_TYPE_PLURAL[post.type]} · {post.status === 'published' ? 'Published' : 'Draft'}
+                    {post.author ? ` · By ${post.author}` : ''}
+                    {post.publishedAt ? ` · ${new Date(post.publishedAt).toLocaleString()}` : ''}
                     {post.externalUrl ? ' · External link' : ''}
+                    {(!post.author || !post.credits || !post.references?.length) ? ' · Metadata incomplete: add author, credits, and references' : ''}
                   </span>
                 </div>
                 <div className="admin-actions">

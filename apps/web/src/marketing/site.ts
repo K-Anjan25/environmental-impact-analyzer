@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { getFactorCatalog, type FactorCatalog } from '../api';
+import { getFactorCatalog, type FactorCatalog, type ProcessFactor } from '../api';
+import previewFactor from './catalog-preview.json';
 import { FALLBACK_FACTOR_COUNT, FALLBACK_GROUP_COUNT } from './content';
 
 /*
  * Shared data for the public pages.
- * The counts come from the live catalog when it loads. Until then, and if the request fails,
- * the verified fallbacks from the bundled data are used, so the page never shows an empty number.
+ * The counts come from the live catalog when it loads. Verified bundled values and a pinned
+ * factor example keep public-page content complete before that request finishes.
  */
 
 export type CatalogSummary = {
@@ -13,6 +14,7 @@ export type CatalogSummary = {
   groups: number;
   sourceVersion: string;
   loaded: boolean;
+  sampleFactor: ProcessFactor;
 };
 
 export function useCatalogSummary(): CatalogSummary {
@@ -35,6 +37,7 @@ export function useCatalogSummary(): CatalogSummary {
     groups: catalog?.families.length ?? FALLBACK_GROUP_COUNT,
     sourceVersion: catalog?.source_version ?? '1.1.0',
     loaded: catalog !== null,
+    sampleFactor: catalog?.factors[0] ?? previewFactor as ProcessFactor,
   };
 }
 

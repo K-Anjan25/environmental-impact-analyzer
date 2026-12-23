@@ -5,7 +5,6 @@ import { BackToTop, FaqAccordion, Reveal, StickyCta } from './widgets';
 import ContactForm from './ContactForm';
 import {
   CONTACT_EMAIL,
-  FAQS,
   METHOD_SOURCES,
   METHOD_STEPS,
   PRICING_IS_FINAL,
@@ -15,7 +14,6 @@ import {
   ISSUES_URL,
 } from './content';
 import { useCatalogSummary, useDocumentMeta } from './site';
-import { useRevealOnScroll } from './hooks';
 
 /*
  * The method, pricing, and contact pages. Each one is a route under the landing shell:
@@ -36,7 +34,6 @@ function MarketingShell({
 }) {
   const catalog = useCatalogSummary();
   useDocumentMeta(title, description);
-  useRevealOnScroll();
   return (
     <SiteLayout current={current} variant="landing" sourceVersion={catalog.sourceVersion} totalRecords={catalog.totalRecords}>
       <div className="marketing">{children}</div>
@@ -55,7 +52,6 @@ export function MethodPage() {
     >
       <section className="page-hero" aria-labelledby="method-title">
         <Reveal>
-          <p className="section-eyebrow">Method</p>
           <Typography id="method-title" component="h1" className="mkt-page-title">
             From one process to a stated result
           </Typography>
@@ -152,23 +148,24 @@ export function PricingPage() {
       title="Plans"
       description="Plans for the EcoImpact Lab calculator. The calculator and its 302-row catalog are available now."
     >
-      <section className="page-hero" aria-labelledby="pricing-title">
+      <section className="page-hero pricing-hero" aria-labelledby="pricing-title">
         <Reveal>
-          <p className="section-eyebrow">Plans</p>
-          <Typography id="pricing-title" component="h1" className="mkt-page-title">
-            Plans that match how you estimate
+          <Typography id="pricing-title" component="h1" className="mkt-page-title pricing-page-title">
+            Plans
           </Typography>
           <Typography className="section-body">
-            The calculator is available to everyone. Paid plans add team features on top of the same method and scope rules.
+            The calculator is free to use. Team pricing is not available yet.
           </Typography>
           {!PRICING_IS_FINAL && (
-            <p className="pricing-note" role="note">
-              Plan names, prices, and features are placeholders and are not final. Do not quote them until the plans are confirmed.
-            </p>
+            <div className="mkt-actions pricing-actions">
+              <a className="landing-button landing-button-primary" href="#/calculator">Use the calculator</a>
+              <a className="landing-button landing-button-ghost" href="#/contact">Contact us about team use</a>
+            </div>
           )}
         </Reveal>
       </section>
 
+      {PRICING_IS_FINAL && (
       <section className="section" aria-labelledby="plans-title">
         <h2 id="plans-title" className="sr-only">Plans</h2>
         <div className="table-scroll">
@@ -217,11 +214,11 @@ export function PricingPage() {
           </table>
         </div>
       </section>
+      )}
 
       <section className="section section-alt" aria-labelledby="faq-title">
         <Reveal>
-          <h2 id="faq-title" className="section-title">Questions about data, scope, and limits</h2>
-          <p className="section-body">{FAQS.length} common questions, answered from the bundled source and the method notes.</p>
+          <h2 id="faq-title" className="section-title">Data, scope, and limits</h2>
         </Reveal>
         <Reveal delay={100}>
           <FaqAccordion />
@@ -240,12 +237,11 @@ export function ContactPage() {
     >
       <section className="page-hero" aria-labelledby="contact-title">
         <Reveal>
-          <p className="section-eyebrow">Contact</p>
           <Typography id="contact-title" component="h1" className="mkt-page-title">
             Talk to the team
           </Typography>
           <Typography className="section-body">
-            Ask about the data, report a problem, or discuss a pilot. Replies come from the same people who maintain the method notes.
+            Ask about the data, report a problem, or discuss a pilot. This form prepares a message for you to copy; it does not send it to our servers.
           </Typography>
         </Reveal>
       </section>

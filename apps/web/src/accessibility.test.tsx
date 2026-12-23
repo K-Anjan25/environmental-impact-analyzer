@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import axe from 'axe-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
+import DashboardPage from './DashboardPage';
 import LandingPage from './LandingPage';
+import SiteMenu from './SiteMenu';
+import type { ReactElement } from 'react';
+import { GoogleIdentityProvider } from './auth';
 import type {
   FactorCatalog,
   ProcessEstimateResponse,
@@ -128,9 +132,33 @@ async function expectNoAxeViolations(): Promise<void> {
   expect(report.violations).toEqual([]);
 }
 
+function renderWithGoogleAuth(ui: ReactElement) {
+  return render(<GoogleIdentityProvider>{ui}</GoogleIdentityProvider>);
+}
+
+describe('site navigation', () => {
+  it('opens the compact menu, exposes destinations, and closes with Escape', () => {
+    render(<SiteMenu />);
+    const toggle = screen.getByRole('button', { name: 'Open menu' });
+    fireEvent.click(toggle);
+    expect(screen.getByRole('navigation', { name: 'Site menu' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Calculator' }).getAttribute('href')).toBe('#/calculator');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.getByRole('button', { name: 'Open menu' })).toBeTruthy();
+  });
+
+  it('shows that dashboard data requires Google sign-in and does not substitute demo records', () => {
+    renderWithGoogleAuth(<DashboardPage />);
+    expect(screen.getByRole('heading', { name: 'Estimates dashboard' })).toBeTruthy();
+    expect(screen.getByText(/Google sign-in is not configured for this deployment/)).toBeTruthy();
+    expect(screen.queryByText(/sample records only/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Shared with me' })).toBeNull();
+  });
+});
+
 describe('process estimator accessibility', () => {
-  it('uses accessible theme colors and names imagery while keeping the brand mark decorative', () => {
-    const background = '#f4f1e9';
+  it('uses accessible theme colors, shows the landing hero, and keeps the brand mark decorative', async () => {
+    const background = '#f5f3ec';
     const luminance = (hex: string) => {
       const channel = (offset: number) => {
         const value = Number.parseInt(hex.slice(offset, offset + 2), 16) / 255;
@@ -149,15 +177,26 @@ describe('process estimator accessibility', () => {
 
     stubApi();
     const landing = render(<LandingPage />);
-    expect(landing.container.querySelector('.nb-spec')?.getAttribute('aria-hidden')).toBe('true');
+    expect(screen.getByRole('heading', { level: 1, name: 'Understand the impact behind apparel and footwear processes.' })).toBeTruthy();
+    expect(landing.container.querySelector('.nb-spec')).toBeNull();
+    expect(landing.container.querySelector('.nb-mock')).toBeNull();
+    expect(landing.container.querySelector('.nb-tag, .nb-case-num')).toBeNull();
+    expect(landing.container.querySelector('.nb-stats')).toBeNull();
     expect(landing.container.querySelector('img[src*="/images/"]')).toBeNull();
     expect(landing.container.querySelector('.site-brand img')?.getAttribute('alt')).toBe('');
     landing.unmount();
 
-    const { container } = render(<App />);
+    const { container } = renderWithGoogleAuth(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Guided view' }));
+    expect(screen.getByRole('navigation', { name: 'Guided calculator sections' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'All fields' }));
+    expect(screen.queryByRole('navigation', { name: 'Guided calculator sections' })).toBeNull();
     const dashboardText = container.textContent ?? '';
     expect(container.querySelector('.site-menu-list a[href="#/method"]')).toBeNull();
     expect(container.querySelector('.round-lab-icon.empty-illustration')).toBeTruthy();
+    const calculateActions = screen.getAllByRole('button', { name: 'Calculate' });
+    expect(calculateActions).toHaveLength(2);
+    expect(calculateActions[1].getAttribute('form')).toBe('calculator-form');
     expect(dashboardText).not.toContain('Method and scope');
     expect(dashboardText).not.toContain('Source factors, not a product score');
     expect(dashboardText).not.toContain('Separate indicators. No combined score.');
@@ -168,6 +207,12 @@ describe('process estimator accessibility', () => {
     expect(dashboardText).not.toContain('Open process library');
     expect(dashboardText).not.toContain('OPEN FACTORS');
     expect(screen.getAllByText('EcoImpact Lab')).toHaveLength(2);
+    expect(screen.getByRole('heading', { level: 1, name: 'Calculator' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Inputs' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Results' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 3, name: 'Materials' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 3, name: 'Calculate to see your results' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 4, name: 'Material 1' })).toBeTruthy();
     const legalNavigation = screen.getByRole('navigation', { name: 'Legal' });
     expect(legalNavigation).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Privacy policy' }).getAttribute('href')).toBe('#/legal/privacy');
@@ -187,22 +232,38 @@ async function fillCalculator(options: { productName?: string; finishedKg?: stri
   fireEvent.change(processBox, { target: { value: 'Spinning cotton to yarn' } });
   fireEvent.click(await screen.findByRole('option', { name: /Spinning cotton to yarn/ }));
   if (options.scope !== false) {
-    fireEvent.click(screen.getByRole('checkbox', { name: /These materials make up the whole product/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /I confirm all product materials are listed above/ }));
   }
 }
 
+  it('shows a clear delete confirmation and preserves the material when cancelled', async () => {
+    stubApi();
+    renderWithGoogleAuth(<App />);
+    await screen.findByRole('heading', { name: 'Calculator' });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove material 1' }));
+    expect(screen.getByRole('dialog', { name: 'Remove material?' })).toBeTruthy();
+    expect(screen.getByText(/clear its selected process and the estimate’s calculated results/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep material' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByRole('textbox', { name: 'Material name' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove material 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove material' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByRole('textbox', { name: 'Material name' })).toBeNull();
+  });
+
   it('shows errors only after Calculate and names each field plainly', async () => {
     stubApi();
-    render(<App />);
+    renderWithGoogleAuth(<App />);
     await screen.findByRole('heading', { name: 'Calculator' });
     expect(screen.queryByText('Enter the product name.')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Calculate' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Calculate' })[0]);
     expect(screen.getByText('Enter the product name.')).toBeTruthy();
     expect(screen.getByText('Enter the finished weight in kg.')).toBeTruthy();
     expect(screen.getByText('Enter a name.')).toBeTruthy();
     expect(screen.getByText('Choose a process.')).toBeTruthy();
-    expect(screen.getByText('Tick this box to confirm.')).toBeTruthy();
+    expect(screen.getByText('Confirm that all product materials are listed above.')).toBeTruthy();
     expect(screen.queryByText(/Pick a process|Name \(for example/)).toBeNull();
   });
 
@@ -217,7 +278,7 @@ async function fillCalculator(options: { productName?: string; finishedKg?: stri
       factors: exampleIds.map((id, index) => ({ ...factor, id, activity: `Example process ${index + 1}` })),
     };
     stubApi(exampleCatalog);
-    render(<App />);
+    renderWithGoogleAuth(<App />);
     await screen.findByRole('heading', { name: 'Calculator' });
 
     expect(screen.getByText('Fields marked * are required.')).toBeTruthy();
@@ -226,7 +287,7 @@ async function fillCalculator(options: { productName?: string; finishedKg?: stri
     expect(screen.getByRole('textbox', { name: /Material name/ }).hasAttribute('required')).toBe(true);
     expect(screen.getByRole('spinbutton', { name: /Weight \(kg\)/ }).hasAttribute('required')).toBe(true);
     expect(screen.getByRole('combobox', { name: /Process/ }).hasAttribute('required')).toBe(true);
-    expect(screen.getByRole('checkbox', { name: /These materials make up the whole product/ }).hasAttribute('required')).toBe(true);
+    expect(screen.getByRole('checkbox', { name: /I confirm all product materials are listed above/ }).hasAttribute('required')).toBe(true);
 
     fireEvent.change(screen.getByRole('textbox', { name: /Product name/ }), { target: { value: 'Rain boots' } });
     expect(await screen.findByText('Example suggestion: women’s boots')).toBeTruthy();
@@ -234,14 +295,14 @@ async function fillCalculator(options: { productName?: string; finishedKg?: stri
     expect((screen.getByRole('textbox', { name: /Product name/ }) as HTMLInputElement).value).toBe('Rain boots');
     expect((screen.getAllByRole('textbox', { name: /Material name/ })[0] as HTMLInputElement).value).toBe('Polyester upper (textile)');
     expect((screen.getByRole('spinbutton', { name: /Finished weight \(kg\)/ }) as HTMLInputElement).value).toBe('0.42');
-    expect((screen.getByRole('checkbox', { name: /These materials make up the whole product/ }) as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByRole('checkbox', { name: /I confirm all product materials are listed above/ }) as HTMLInputElement).checked).toBe(false);
   });
 
   it('calculates locally, without sending anything to the calculation API', async () => {
     const fetchMock = stubApi();
-    render(<App />);
+    renderWithGoogleAuth(<App />);
     await fillCalculator();
-    fireEvent.click(screen.getByRole('button', { name: 'Calculate' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Calculate' })[0]);
     expect(await screen.findByRole('heading', { name: 'Results' })).toBeTruthy();
     expect(await screen.findByText('Spinning cotton to yarn')).toBeTruthy();
     const apiCalls = fetchMock.mock.calls.filter(([path]) => String(path) === '/api/v1/process-estimates');
@@ -250,18 +311,18 @@ async function fillCalculator(options: { productName?: string; finishedKg?: stri
 
   it('reports a mass mismatch as an inline error and keeps downloads locked', async () => {
     stubApi();
-    render(<App />);
+    renderWithGoogleAuth(<App />);
     await fillCalculator({ finishedKg: '0.35', materialKg: '0.18' });
-    fireEvent.click(screen.getByRole('button', { name: 'Calculate' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Calculate' })[0]);
     expect(await screen.findByText(/Declared input mass is below finished-product mass/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Download Excel' })).toBeNull();
   });
 
   it('unlocks downloads once the mass balances, and has no axe violations', async () => {
     stubApi();
-    const { container } = render(<App />);
+    const { container } = renderWithGoogleAuth(<App />);
     await fillCalculator();
-    fireEvent.click(screen.getByRole('button', { name: 'Calculate' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Calculate' })[0]);
     await screen.findByRole('heading', { name: 'Results' });
     const excel = await screen.findByRole('button', { name: 'Download Excel' });
     expect(excel.hasAttribute('disabled')).toBe(false);

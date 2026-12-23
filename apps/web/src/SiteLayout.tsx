@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import SiteMenu from './SiteMenu';
+import { GoogleAccountControl } from './auth';
 import LandingFooter from './marketing/LandingFooter';
 
-export type SiteSection = 'home' | 'calculator' | 'blogs' | 'method' | 'pricing' | 'contact';
+export type SiteSection = 'home' | 'calculator' | 'dashboard' | 'blogs' | 'method' | 'pricing' | 'contact';
 
 type SiteLayoutProps = {
   current: SiteSection;
@@ -19,6 +20,7 @@ type SiteLayoutProps = {
 const NAV_ITEMS: { id: SiteSection; href: string; label: string }[] = [
   { id: 'home', href: '#/', label: 'Home' },
   { id: 'calculator', href: '#/calculator', label: 'Calculator' },
+  { id: 'dashboard', href: '#/dashboard', label: 'Dashboard preview' },
   { id: 'blogs', href: '#/blogs', label: 'Blogs' },
 ];
 
@@ -43,6 +45,7 @@ export default function SiteLayout({ current, variant = 'standard', children }: 
           ))}
         </nav>
         <div className="site-topbar-end">
+          {(current === 'calculator' || current === 'dashboard') && <GoogleAccountControl compact />}
           {landing && <a className="site-cta" href="#/calculator">Open calculator</a>}
         </div>
       </header>

@@ -7,12 +7,25 @@
 export type PostType = 'guide' | 'explainer' | 'news';
 export type PostStatus = 'draft' | 'published';
 
+export interface PostReference {
+  title: string;
+  url: string;
+}
+
 export interface Post {
   id: string;
   type: PostType;
   slug: string;
   title: string;
   summary: string;
+  /** Organization or person credited as the author. */
+  author?: string;
+  /** Editorial, image, or contributor credits. */
+  credits?: string;
+  /** References shown on the public article. */
+  references?: PostReference[];
+  /** Set when first published; preserved when an article is edited. */
+  publishedAt?: string;
   /** Paragraphs of the post body, shown on the post page. */
   body: string[];
   image?: string;
@@ -27,6 +40,10 @@ export interface PostInput {
   type: PostType;
   title: string;
   summary: string;
+  author: string;
+  credits: string;
+  /** One reference per line: title | https://source.example */
+  references: string;
   body: string;
   image: string;
   imageAlt: string;
@@ -73,6 +90,13 @@ const SEED_POSTS: Post[] = [
     slug: 'factors',
     title: 'How a process factor becomes a number',
     summary: 'A published factor pairs a process with a reference unit. Here is how a quantity you enter becomes an indicator value.',
+    author: 'EcoImpact Lab editorial team',
+    credits: 'Research and editing: EcoImpact Lab',
+    references: [
+      { title: 'Carbonfact Open Source LCA Database', url: 'https://github.com/carbonfact/lca-database-footwear-apparel' },
+      { title: 'JRC EF 3.1 normalisation and weighting workbook', url: 'https://eplca.jrc.ec.europa.eu/permalink/EF3_1/Normalisation_Weighting_Factors_EF_3.1.xlsx' },
+    ],
+    publishedAt: '2026-10-01T00:00:00.000Z',
     body: [
       'Each published factor pairs a process with a reference unit, such as one kilogram of material or one piece of product.',
       'When you enter a quantity, the calculator converts it to that reference unit and multiplies it by the factor for each indicator. Check the unit shown next to each factor before you enter a quantity.',
@@ -88,6 +112,13 @@ const SEED_POSTS: Post[] = [
     slug: 'indicators',
     title: 'Reading the 16 EF 3.1 indicators',
     summary: 'The 16 impact categories, why each has its own unit, and why values are not added together.',
+    author: 'EcoImpact Lab editorial team',
+    credits: 'Research and editing: EcoImpact Lab',
+    references: [
+      { title: 'JRC EF 3.1 normalisation and weighting workbook', url: 'https://eplca.jrc.ec.europa.eu/permalink/EF3_1/Normalisation_Weighting_Factors_EF_3.1.xlsx' },
+      { title: 'JRC EF weighting report', url: 'https://eplca.jrc.ec.europa.eu/permalink/2018_JRC_Weighting_EF.pdf' },
+    ],
+    publishedAt: '2026-10-01T00:00:00.000Z',
     body: [
       'The Environmental Footprint 3.1 method reports 16 impact categories, including climate change, water use, land use, and resource use.',
       'Each indicator has its own unit, so values cannot be added together or ranked across indicators without a separate weighting step. The results table shows each indicator on its own line.',
@@ -103,6 +134,13 @@ const SEED_POSTS: Post[] = [
     slug: 'scope',
     title: 'Why results are not whole-product footprints',
     summary: 'The calculator sums the processes you select. It does not model every supplier, transport leg, or use phase of a finished item.',
+    author: 'EcoImpact Lab editorial team',
+    credits: 'Research and editing: EcoImpact Lab',
+    references: [
+      { title: 'Carbonfact Open Source LCA Database', url: 'https://github.com/carbonfact/lca-database-footwear-apparel' },
+      { title: 'JRC EF weighting report', url: 'https://eplca.jrc.ec.europa.eu/permalink/2018_JRC_Weighting_EF.pdf' },
+    ],
+    publishedAt: '2026-10-01T00:00:00.000Z',
     body: [
       'This tool sums the processes you select. It does not model every upstream supplier, transport leg, use phase, or end-of-life step for a finished item.',
       'Treat a result as the impact of the processes you chose, and state that scope whenever you share it.',
@@ -143,20 +181,40 @@ const LEGACY_IMAGE_PATHS: Record<string, string> = {
   '/images/recycling-icon.jpg': '/images/recycling-icon.webp',
   '/images/hero-environment.png': '/images/hero-environment.webp',
 };
-function migrateImagePath(post: Post): Post {
-  const next = post.image ? LEGACY_IMAGE_PATHS[post.image] : undefined;
-  return next ? { ...post, image: next } : post;
+function migratePost(post: Post): Post {
+  const nextImage = post.image ? LEGACY_IMAGE_PATHS[post.image] : undefined;
+  return {
+    ...post,
+    ...(nextImage ? { image: nextImage } : {}),
+    author: post.author ?? '',
+    credits: post.credits ?? '',
+    references: Array.isArray(post.references) ? post.references : [],
+    publishedAt: post.publishedAt ?? (post.status === 'published' ? post.updatedAt : undefined),
+  };
+}
+
+function hasPublicMetadata(post: Post): boolean {
+  if (!post.author?.trim() || !post.credits?.trim() || !post.publishedAt || !Number.isFinite(Date.parse(post.publishedAt))) return false;
+  const references = post.references ?? [];
+  return references.length > 0 && references.every((reference) => {
+    if (!reference?.title?.trim()) return false;
+    try {
+      return ['http:', 'https:'].includes(new URL(reference.url).protocol);
+    } catch {
+      return false;
+    }
+  });
 }
 
 export function loadPosts(): Post[] {
   const store = storage();
   const raw = store?.getItem(POSTS_STORAGE_KEY);
-  if (!raw) return SEED_POSTS.map((post) => ({ ...post, body: [...post.body] }));
+  if (!raw) return SEED_POSTS.map((post) => ({ ...post, body: [...post.body], references: [...(post.references ?? [])] }));
   try {
     const parsed: unknown = JSON.parse(raw);
     // Saved posts from before the image rename point at the old file; move them to the new one.
     return Array.isArray(parsed)
-      ? parsed.filter(isPost).map(migrateImagePath)
+      ? parsed.filter(isPost).map(migratePost)
       : [];
   } catch {
     return [];
@@ -193,6 +251,22 @@ export function validatePostInput(input: PostInput): PostErrors {
   if (!input.title.trim()) errors.title = 'Enter a title.';
   if (input.title.trim().length > 140) errors.title = 'Keep the title under 140 characters.';
   if (!input.summary.trim()) errors.summary = 'Enter a short summary.';
+  if (!input.author.trim()) errors.author = 'Enter the author or publishing organization.';
+  if (!input.credits.trim()) errors.credits = 'Enter contributor or image credits; use “None” if not applicable.';
+  if (!input.references.trim()) errors.references = 'Add at least one reference.';
+  else {
+    const lines = input.references.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    if (lines.some((line) => {
+      const separator = line.lastIndexOf('|');
+      if (separator <= 0) return true;
+      try {
+        const parsed = new URL(line.slice(separator + 1).trim());
+        return !['http:', 'https:'].includes(parsed.protocol);
+      } catch {
+        return true;
+      }
+    })) errors.references = 'Use one reference per line in “Title | https://example.org” format.';
+  }
   if (!input.body.trim()) errors.body = 'Enter the blog text. Separate paragraphs with a blank line.';
   const url = input.externalUrl.trim();
   if (url) {
@@ -216,15 +290,23 @@ function paragraphsFrom(body: string): string[] {
     .filter(Boolean);
 }
 
-function recordFrom(input: PostInput, id: string, slug: string): Post {
+function recordFrom(input: PostInput, id: string, slug: string, existingPublishedAt?: string): Post {
   const url = input.externalUrl.trim();
   const image = input.image.trim();
+  const references = input.references.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
+    const separator = line.lastIndexOf('|');
+    return { title: line.slice(0, separator).trim(), url: line.slice(separator + 1).trim() };
+  });
   return {
     id,
     type: input.type,
     slug,
     title: input.title.trim(),
     summary: input.summary.trim(),
+    author: input.author.trim(),
+    credits: input.credits.trim(),
+    references,
+    publishedAt: input.status === 'published' ? existingPublishedAt ?? new Date().toISOString() : undefined,
     body: paragraphsFrom(input.body),
     image: image || undefined,
     imageAlt: input.imageAlt.trim() || undefined,
@@ -250,7 +332,7 @@ export function updatePost(id: string, input: PostInput): Post {
   const slug = existing.type === input.type && existing.slug
     ? existing.slug
     : uniqueSlug(posts, input.type, slugify(input.title), id);
-  const post = recordFrom(input, id, slug);
+  const post = recordFrom(input, id, slug, existing.publishedAt);
   savePosts(posts.map((item) => (item.id === id ? post : item)));
   return post;
 }
@@ -261,13 +343,13 @@ export function deletePost(id: string): void {
 
 export function publishedPosts(type?: PostType): Post[] {
   return loadPosts()
-    .filter((post) => post.status === 'published' && (!type || post.type === type))
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    .filter((post) => post.status === 'published' && hasPublicMetadata(post) && (!type || post.type === type))
+    .sort((a, b) => (b.publishedAt ?? b.updatedAt).localeCompare(a.publishedAt ?? a.updatedAt));
 }
 
 export function findPost(type: PostType, slug: string, options: { includeDrafts?: boolean } = {}): Post | undefined {
   return loadPosts().find(
-    (post) => post.type === type && post.slug === slug && (options.includeDrafts || post.status === 'published'),
+    (post) => post.type === type && post.slug === slug && (options.includeDrafts || (post.status === 'published' && hasPublicMetadata(post))),
   );
 }
 
@@ -276,6 +358,9 @@ export function postToInput(post: Post): PostInput {
     type: post.type,
     title: post.title,
     summary: post.summary,
+    author: post.author ?? '',
+    credits: post.credits ?? '',
+    references: (post.references ?? []).map((reference) => `${reference.title} | ${reference.url}`).join('\n'),
     body: post.body.join('\n\n'),
     image: post.image ?? '',
     imageAlt: post.imageAlt ?? '',
@@ -288,6 +373,9 @@ export const EMPTY_POST_INPUT: PostInput = {
   type: 'news',
   title: '',
   summary: '',
+  author: '',
+  credits: '',
+  references: '',
   body: '',
   image: '',
   imageAlt: '',

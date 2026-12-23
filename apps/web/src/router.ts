@@ -4,6 +4,7 @@ import { isLegalDocId, type LegalDocId } from './legal/legal-docs';
 export type Route =
   | { name: 'home' }
   | { name: 'calculator' }
+  | { name: 'dashboard' }
   | { name: 'method' }
   | { name: 'pricing' }
   | { name: 'contact' }
@@ -38,6 +39,7 @@ export function parseRoute(hash: string): Route {
 
   if (parts.length === 0) return { name: 'home' };
   if (parts[0] === 'calculator' && parts.length === 1) return { name: 'calculator' };
+  if (parts.length === 1 && parts[0] === 'dashboard') return { name: 'dashboard' };
   if (parts.length === 1 && parts[0] === 'method') return { name: 'method' };
   if (parts.length === 1 && parts[0] === 'pricing') return { name: 'pricing' };
   if (parts.length === 1 && parts[0] === 'contact') return { name: 'contact' };
@@ -69,6 +71,8 @@ export function routeHref(route: Route): string {
       return '#/';
     case 'calculator':
       return '#/calculator';
+    case 'dashboard':
+      return '#/dashboard';
     case 'method':
       return '#/method';
     case 'pricing':
